@@ -4,7 +4,7 @@
 answers in a natural voice, and you can talk over it, like a phone call. Everything that hears and speaks runs on
 your Mac.
 
-<!-- demo GIF goes here -->
+https://github.com/user-attachments/assets/e79ba73f-c752-4d33-afe4-eac93919949e
 
 ## What a call is like
 

@@ -1,0 +1,8 @@
+{
+  "name": "livecall",
+  "owner": {"name": "livecall"},
+  "plugins": [
+    {"name": "livecall", "source": "./plugin",
+     "description": "Talk to Claude Code out loud: a live voice call into your Claude Code chat."}
+  ]
+}

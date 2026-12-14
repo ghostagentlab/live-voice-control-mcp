@@ -1,0 +1,68 @@
+{
+ "hooks": {
+  "PreToolUse": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "livecall-hook"
+     }
+    ]
+   }
+  ],
+  "PostToolUse": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "livecall-hook"
+     }
+    ]
+   }
+  ],
+  "PermissionRequest": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "livecall-hook"
+     }
+    ]
+   }
+  ],
+  "Stop": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "livecall-hook"
+     }
+    ]
+   }
+  ],
+  "UserPromptSubmit": [
+   {
+    "hooks": [
+     {
+      "type": "command",
+      "command": "livecall-hook"
+     }
+    ]
+   }
+  ],
+  "Interrupt": [
+   {
+    "hooks": [
+     {
+      "type": "command",
+      "command": "livecall-hook"
+     }
+    ]
+   }
+  ]
+ }
+}

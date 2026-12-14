@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live call · Claude Code</title>
+<link rel="icon" href="data:,">
+<style>
+  body { background:#16130e; color:#ece3d4; font:15px/1.45 -apple-system, system-ui, sans-serif; margin:0; padding:24px; max-width:760px; }
+  [hidden] { display:none !important; }
+  h1 { font-size:18px; margin:0 0 4px; } .muted { color:#9b9081; }
+  .row { display:flex; gap:12px; align-items:center; margin:14px 0; }
+  button { background:#e8765a; color:#16130e; border:0; border-radius:999px; padding:10px 22px; font-size:15px; font-weight:600; cursor:pointer; }
+  button.on { background:#e35d4c; color:#fff; } button:disabled { opacity:.4; cursor:default; }
+  input[type=text] { flex:1; background:#221d16; color:#ece3d4; border:1px solid #3a3226; border-radius:8px; padding:10px 12px; font-size:15px; }
+  #state { font-family:"SF Mono", monospace; color:#d9a441; }
+  #log { background:#1e1a14; border:1px solid #3a3226; border-radius:10px; padding:10px 14px; height:320px; overflow:auto; }
+  #learnbox { background:#221d16; border:1px solid #d9a441; border-radius:10px; padding:10px 14px; margin:14px 0; }
+  #learnbox p { font-size:17px; margin:8px 0 2px; }
+  #settings { background:#1e1a14; border:1px solid #3a3226; border-radius:10px; padding:6px 16px 14px; margin:14px 0; }
+  #settings h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:#d9a441; margin:16px 0 6px; }
+  #settings label.f { display:flex; gap:10px; align-items:center; margin:8px 0; }
+  #settings label.f > span:first-child { width:118px; flex:none; color:#9b9081; }
+  #settings select, #settings textarea, #settings input[type=password] { background:#221d16; color:#ece3d4;
+    border:1px solid #3a3226; border-radius:8px; padding:8px 10px; font:inherit; }
+  #settings input[type=text], #settings input[type=password], #settings textarea { flex:1; }
+  #settings textarea { height:92px; resize:vertical; }
+  #settings .hint { color:#7a705f; font-size:13px; margin:2px 0 8px 128px; }
+  button.small2.on { background:#e35d4c; color:#fff; }
+  #settings button.small, #gear, button.small2 { background:#2c261d; color:#ece3d4; border:1px solid #3a3226; padding:7px 14px; font-size:14px; font-weight:500; }
+  #meter { flex:1; height:10px; background:#221d16; border:1px solid #3a3226; border-radius:999px; overflow:hidden; }
+  #meter i { display:block; height:100%; width:0; background:#7fb069; }
+  #s_status { color:#d9a441; }
+  #log .you { color:#9b9081; } #log .bot { color:#ece3d4; } #log .note { color:#7a705f; font-style:italic; }
+</style>
+</head>
+<body>
+<h1>Live call · Claude Code</h1>
+<div class="muted">Talk to Claude Code. Speakers or headphones both work; talk over it to interrupt. You can also type.</div>
+<div class="row">
+  <button id="call">📞 Start</button>
+  <span id="state">idle</span>
+  <button id="hush" disabled title="Stop: it goes quiet now and what Claude Code is working on is stopped.">⏹ Stop</button>
+  <button id="mute" class="small2" disabled title="Mute: the call stops hearing you (you still hear everything)">🎙 Mute</button>
+  <button id="sound" class="small2" disabled title="Call sound off: you read the replies instead">🔊 Sound on</button>
+  <button id="gear" title="Settings">⚙ Settings</button>
+</div>
+<div id="settings" hidden>
+  <h2>Quick voice</h2>
+  <div class="hint" style="margin-left:0">The quick voice answers at once and hands real work to Claude Code. It runs on Claude Haiku with your own API key. Without a key the call still works, more slowly.</div>
+  <label class="f"><span>Service</span>
+    <select id="s_provider"><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option>
+      <option value="other">Other address</option></select></label>
+  <label class="f" id="s_url_row" hidden><span>Address</span><input id="s_url" type="text" placeholder="https://… (an Anthropic-compatible service)"></label>
+  <label class="f"><span>API key</span><input id="s_key" type="password" autocomplete="off" spellcheck="false">
+    <button class="small" id="s_key_rm" type="button" hidden>Remove</button></label>
+  <label class="f"><span>Your name</span><input id="s_name" type="text" maxlength="40" placeholder="what the quick voice calls you"></label>
+
+  <h2>Voice</h2>
+  <label class="f"><span>Voice A</span><select id="s_voice"></select>
+    <button class="small" id="s_sample" type="button">▶ Play sample</button></label>
+  <label class="f" id="s_voice_b_row"><span>Voice B</span><select id="s_voice_b"></select></label>
+  <label class="f" id="s_mix_row" hidden><span>Mix</span><input id="s_mix" type="range" min="0" max="100" step="5" style="flex:1">
+    <span id="s_mix_txt" class="muted"></span></label>
+  <div class="hint" id="s_preset_txt"></div>
+
+  <h2>Listening</h2>
+  <label class="f"><span>Listens with</span>
+    <select id="s_listening"><option value="parakeet">Parakeet (default)</option><option value="apple">Apple speech recognition</option></select></label>
+  <label class="f" style="align-items:flex-start"><span>Words to listen for</span><textarea id="s_words" placeholder="One per line: project names, people, unusual words"></textarea></label>
+  <div class="hint">Given to the quick voice so it can work out a misheard name, and to Apple listening as hints. Parakeet takes no hints.</div>
+  <label class="f"><span>Microphone</span><button class="small" id="s_mic" type="button">Test microphone</button>
+    <div id="meter"><i></i></div></label>
+  <div class="hint" id="s_mic_txt"></div>
+
+  <h2>Only my voice</h2>
+  <label class="f"><span>Voice check</span><input id="s_vcheck" type="checkbox"> <span>Only answer my voice: ignore the TV, a cough and other people</span></label>
+  <label class="f"><span></span><button class="small" id="learn" type="button" title="Read aloud for half a minute so the call knows your voice. After that only your voice is answered and only your voice can talk over Claude.">🎙 Learn my voice</button>
+    <span id="s_print" class="muted"></span></label>
+
+  <h2>While Claude Code works</h2>
+  <label class="f"><span>Hold music</span><input id="s_hold" type="checkbox"> <span>Play music while it works</span></label>
+
+  <div class="row"><button id="s_save" type="button">Save</button><span id="s_status"></span></div>
+</div>
+<div id="learnbox" hidden>
+  <div class="muted">Read this aloud in your normal voice until the timer runs out (<span id="learnleft"></span> s). If you finish early, start again from the top.</div>
+  <p>I'm teaching this call what my voice sounds like. When I talk, it should listen, and when the television or someone else in the room talks, it should leave them alone. I'll keep reading at my usual pace until the timer runs out. The weather this week has been mixed, with some sun, some rain, and a cold wind in the evenings. On Saturday I'm planning to walk to the shops, buy bread, coffee and fruit, and be home before lunch.</p>
+</div>
+<div class="row">
+  <input id="text" type="text" placeholder="…or type to Claude Code" disabled>
+  <button id="send" disabled>Send</button>
+</div>
+<div id="log"></div>
+
+<script>
+// The mic: resampled to 16 kHz Int16, 512-sample frames. (From the original engine's call test page.)
+const MIC_SRC = `
+class Mic extends AudioWorkletProcessor {
+  constructor() { super(); this.ratio = sampleRate / 16000; this.t = 0; this.prev = 0;
+                  this.buf = new Int16Array(512); this.n = 0; }
+  process(inputs) {
+    const x = inputs[0][0];
+    if (!x) return true;
+    while (this.t < x.length - 1) {
+      const i = Math.floor(this.t), f = this.t - i;
+      const a = i < 0 ? this.prev : x[i], b = x[i + 1];
+      const v = Math.max(-1, Math.min(1, a + (b - a) * f));
+      this.buf[this.n++] = v * 32767;
+      if (this.n === 512) { this.port.postMessage(this.buf.buffer, [this.buf.buffer]);
+                            this.buf = new Int16Array(512); this.n = 0; }
+      this.t += this.ratio;
+    }
+    this.t -= x.length; this.prev = x[x.length - 1];
+    return true;
+  }
+}
+registerProcessor('mic', Mic);`;
+
+// Plays Claude's voice: 24 kHz float chunks, queued per turn. (From the original engine's call test page.)
+const PLAYER_SRC = `
+class Player extends AudioWorkletProcessor {
+  constructor() { super(); this.q = []; this.cur = null; this.pos = 0; this.buffered = 0;
+                  this.playing = false; this.turn = -1; this.started = -1;
+    this.port.onmessage = (e) => { const m = e.data;
+      if (m.flush) { this.q = []; this.cur = null; this.pos = 0; this.buffered = 0; this.playing = false;
+                     this.port.postMessage({ voice: 0 }); return; }
+      this.turn = m.turn; this.q.push(m.pcm); this.buffered += m.pcm.length; }; }
+  process(_, outputs) {
+    const out = outputs[0][0]; let i = 0;
+    if (!this.playing && this.buffered >= 1920) { this.playing = true; this.port.postMessage({ voice: 1 }); }
+    while (this.playing && i < out.length) {
+      if (!this.cur) { this.cur = this.q.shift(); this.pos = 0;
+        if (!this.cur) { this.playing = false; this.port.postMessage({ drained: this.turn, voice: 0 }); break; } }
+      if (this.started !== this.turn) { this.started = this.turn; this.port.postMessage({ started: this.turn }); }
+      const n = Math.min(out.length - i, this.cur.length - this.pos);
+      out.set(this.cur.subarray(this.pos, this.pos + n), i); i += n; this.pos += n; this.buffered -= n;
+      if (this.pos >= this.cur.length) this.cur = null;
+    }
+    for (; i < out.length; i++) out[i] = 0;
+    return true;
+  }
+}
+registerProcessor('player', Player);`;
+
+const $ = (id) => document.getElementById(id);
+const blobURL = (src) => URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
+const token = new URLSearchParams(location.search).get('t') || '';
+let ws = null, outCtx = null, inCtx = null, stream = null, player = null, pcs = [], speakerEl = null, minTurn = 0;
+let learnTimer = null;                              // "Learn my voice": counts the reading down
+let learnWant = 0;                                  // ...pressed before the call was up: ask once it's listening
+let S = null;                                       // Settings, as the server has them (never the key itself)
+let muted = false, soundOff = false;               // 🎙 Mute: silence goes instead of the mic; 🔊: the call's sound
+const QUIET = new Int16Array(512).buffer;           // (a sound cut off by the mute ends there, not as a stray piece later)
+// The hold music, as the dashboard's call page plays it (chat.html liveHoldStart / liveHold).
+const HOLD_VOL = 0.85, HOLD_LOOP_FROM = 32;         // (was 0.6, then "a bit louder") each piece: bars 1–16 once, then bars 17–32 loop
+let hold = { gain: null, bufs: [], src: [], gen: 0, wanted: false, fresh: false, voiceOn: false, hearOn: false,
+             hearOffAt: 0, timer: null };
+let lines = {};                                     // turn -> its log line (a reply arrives in pieces as it's written)
+
+function logLine(cls, text) {
+  const d = document.createElement('div'); d.className = cls; d.textContent = text;
+  $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight; return d;
+}
+
+// A random piece from bar 1, then every 32 s a coin flip for which piece's second half comes next (all are 120 BPM,
+// so a switch stays on the beat). ~20 min is queued up front on the audio clock: a background tab's timers can freeze.
+function holdStart() {
+  hold.src.forEach((x) => { try { x.stop(); } catch (_) {} });
+  hold.src = [];
+  const gen = ++hold.gen, bufs = hold.bufs;
+  const pick = () => bufs[Math.floor(Math.random() * bufs.length)];
+  let when = outCtx.currentTime + 0.02;
+  const play = (buf, off, len) => {
+    const s = outCtx.createBufferSource(); s.buffer = buf; s.connect(hold.gain);
+    len = len || buf.duration - off;
+    s.start(when, off, len); hold.src.push(s); when += len;
+  };
+  play(pick(), 0, HOLD_LOOP_FROM);                  // only the first piece's intro; the coin flips start at 32 s
+  const more = () => {
+    if (gen !== hold.gen || !outCtx || outCtx.state === 'closed') return;
+    while (when - outCtx.currentTime < 1200) play(pick(), HOLD_LOOP_FROM);
+    hold.src = hold.src.slice(-60);
+    setTimeout(more, 60000);
+  };
+  more();
+}
+function holdSet() {           // music only while the work runs, and only in silence (fades for any voice or the user)
+  if (!hold.gain) return;
+  let on = hold.wanted && !hold.voiceOn && !hold.hearOn;
+  const wait = 1500 - (performance.now() - hold.hearOffAt);   // they just stopped talking: a reply is usually coming
+  if (on && wait > 0) { on = false; clearTimeout(hold.timer); hold.timer = setTimeout(holdSet, wait); }
+  if (on && hold.fresh && hold.bufs.length) { holdStart(); hold.fresh = false; }   // a new job: bar 1
+  hold.gain.gain.setTargetAtTime(on ? HOLD_VOL : 0, outCtx.currentTime, on ? 0.17 : 0.08);
+}
+
+// The ringing tone while the call warms up ("like in a real phone call… before they pick up"): the UK
+// ring, 400 + 450 Hz, 0.4 s on, 0.2 off, 0.4 on, 2 s off. Made here, no sound file; it goes out with Claude's voice,
+// so the echo canceller takes it out of the mic too. Stops once the call is listening (its hello follows).
+const RING_VOL = 0.12, RING_ON = [[0, 0.4], [0.6, 1.0]], RING_EVERY = 3.0;
+let ring = null;
+function ringStart(dest) {
+  const g = outCtx.createGain(); g.gain.value = 0; g.connect(dest);
+  const oscs = [400, 450].map((hz) => { const o = outCtx.createOscillator(); o.frequency.value = hz; o.connect(g); o.start(); return o; });
+  const t0 = outCtx.currentTime + 0.05;
+  for (let i = 0; i < 40; i++)                      // two minutes queued on the audio clock (a background tab's timers freeze)
+    for (const [a, b] of RING_ON) {
+      const at = t0 + i * RING_EVERY;
+      g.gain.setTargetAtTime(RING_VOL, at + a, 0.005); g.gain.setTargetAtTime(0, at + b, 0.005);
+    }
+  ring = { g, oscs };
+}
+function ringStop() {
+  if (!ring) return;
+  const r = ring; ring = null;
+  try { r.g.gain.cancelScheduledValues(0); r.g.gain.setTargetAtTime(0, outCtx.currentTime, 0.01);
+        r.oscs.forEach((o) => o.stop(outCtx.currentTime + 0.1)); } catch (_) {}
+}
+
+// Claude's voice goes out through a WebRTC call to ourselves, not straight to the speakers: the browser's echo
+// canceller only subtracts audio it receives over WebRTC, so this lets the mic ignore it (needed from step 2).
+async function playViaWebRTC(stream) {
+  const a = new RTCPeerConnection(), b = new RTCPeerConnection();
+  pcs = [a, b];
+  a.onicecandidate = (e) => e.candidate && b.addIceCandidate(e.candidate);
+  b.onicecandidate = (e) => e.candidate && a.addIceCandidate(e.candidate);
+  const got = new Promise((res) => { b.ontrack = (e) => res(e.streams[0]); });
+  stream.getTracks().forEach((t) => a.addTrack(t, stream));
+  await a.setLocalDescription(await a.createOffer());
+  await b.setRemoteDescription(a.localDescription);
+  await b.setLocalDescription(await b.createAnswer());
+  await a.setRemoteDescription(b.localDescription);
+  speakerEl = new Audio(); speakerEl.srcObject = await got; await speakerEl.play();
+}
+
+async function start() {
+  // the mic, with the browser's echo cancelling on (it removes Claude's voice, sent through WebRTC below)
+  stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  inCtx = new AudioContext({ latencyHint: 'interactive' });
+  await inCtx.audioWorklet.addModule(blobURL(MIC_SRC));
+  const mic = new AudioWorkletNode(inCtx, 'mic');
+  const sink = inCtx.createGain(); sink.gain.value = 0;
+  inCtx.createMediaStreamSource(stream).connect(mic); mic.connect(sink); sink.connect(inCtx.destination);
+
+  outCtx = new AudioContext({ sampleRate: 24000, latencyHint: 'interactive' });
+  await outCtx.audioWorklet.addModule(blobURL(PLAYER_SRC));
+  player = new AudioWorkletNode(outCtx, 'player', { outputChannelCount: [1] });
+  const dest = outCtx.createMediaStreamDestination();
+  player.connect(dest);
+  hold.gain = outCtx.createGain(); hold.gain.gain.value = 0; hold.gain.connect(dest);
+  hold.bufs = [];
+  if (S && S.hold_music) for (const f of S.hold)
+    fetch(`/hold/${f}?t=${encodeURIComponent(token)}`).then((x) => x.arrayBuffer()).then((b) => outCtx.decodeAudioData(b))
+      .then((buf) => { if (hold.gain) { hold.bufs.push(buf); holdSet(); } }).catch(() => {});
+  await playViaWebRTC(dest.stream);
+  ringStart(dest);
+  player.port.onmessage = (e) => {                 // tell the server what has played (its echo guard needs it)
+    if (e.data.voice !== undefined) { hold.voiceOn = !!e.data.voice; holdSet(); }
+    if (!ws || ws.readyState !== 1) return;
+    if (e.data.started !== undefined) ws.send(JSON.stringify({ type: 'played', turn: e.data.started }));
+    if (e.data.drained !== undefined) ws.send(JSON.stringify({ type: 'drained', turn: e.data.drained }));
+  };
+
+  // 🎧 a Bluetooth headset's mic (by its name, as the dashboard's call page does outside its apps): the server turns
+  // the only-your-voice rules off for the call — the user's voice there scores too low against their voiceprint
+  const label = (stream.getAudioTracks()[0] || {}).label || '';
+  const bt = /bluetooth|airpods|headset|hands-?free|buds|\bhfp\b/i.test(label) ? '&bt=1' : '';
+  ws = new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(token)}${bt}`);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { mic.port.onmessage = (e) => { if (ws && ws.readyState === 1) ws.send(muted ? QUIET : e.data); }; };
+  ws.onmessage = (e) => {
+    if (typeof e.data !== 'string') {
+      ringStop();                                   // (Claude's first sound: it has picked up)
+      const turn = new DataView(e.data).getUint32(0, true);
+      if (turn < minTurn) return;                   // talked over: that reply is dropped
+      const pcm = new Int16Array(e.data, 4), f = new Float32Array(pcm.length);
+      for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768;
+      player.port.postMessage({ turn, pcm: f }, [f.buffer]);
+      return;
+    }
+    const m = JSON.parse(e.data);
+    if (m.type === 'state') { $('state').textContent = m.s; const ok = m.s !== 'warming up';
+                              if (m.s === 'listening') ringStop();
+                              $('text').disabled = $('send').disabled = !ok;
+                              $('hush').disabled = !ok;
+                              if (m.s === 'listening' && learnWant) setTimeout(askLearn, 5000); }   // (after its hello)
+    else if (m.type === 'learn') {
+      if (m.s === 'go') {                           // recording: show what to read, count down, then make the print
+        let left = 30; $('learnleft').textContent = left; $('learnbox').hidden = false; $('learn').disabled = true;
+        learnTimer = setInterval(() => {
+          $('learnleft').textContent = --left;
+          if (left <= 0) { clearInterval(learnTimer); $('learnbox').hidden = true;
+                           if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'learn', on: false })); }
+        }, 1000);
+      } else if (m.s === 'no' && learnWant > 1) { learnWant--; setTimeout(askLearn, 2500); }   // not quiet yet
+      else { learnTimer = null; learnWant = 0; $('learn').disabled = false; learnOver(); }   // done / too short / not now
+    }
+    else if (m.type === 'hear') { $('state').textContent = m.on ? 'hearing you' : 'listening';
+                                  hold.hearOn = !!m.on; if (!m.on) hold.hearOffAt = performance.now(); holdSet(); }
+    else if (m.type === 'stop') { minTurn = m.turn + 1; player.port.postMessage({ flush: true }); }
+    else if (m.type === 'sent') logLine('note', (m.kind === 'addition' ? '→ added for Claude Code: '
+                                                : m.kind === 'stop' ? '→ stop sent to Claude Code: '
+                                                : '→ to Claude Code: ') + m.text);
+    else if (m.type === 'you') logLine('you', 'You: ' + m.text);
+    else if (m.type === 'bot') {                    // the quick voice's lines are marked (quick); Claude Code's not
+      const key = m.turn == null ? null : m.turn + ':' + (m.who || '');
+      if (key && lines[key]) lines[key].textContent += m.text;
+      else { const d = logLine('bot', (m.who === 'claude' || !m.who ? 'Claude: ' : 'Claude (quick): ') + m.text);
+             if (key) lines[key] = d; }
+    }
+    else if (m.type === 'work') {
+      if (['start', 'done', 'stopped'].includes(m.state)) {     // the hold music: on while the work runs
+        if (m.state === 'start' && !hold.wanted) hold.fresh = true;   // a new job starts it again from bar 1
+        hold.wanted = m.state === 'start'; holdSet();
+      }
+      logLine('note', m.state === 'start' ? '(Claude Code is working on it)'
+                      : m.state === 'done' ? `(Claude Code answered, ${m.secs} s)`
+                      : m.state === 'stopped' ? '(stopped)' : '(note sent to Claude Code)');
+    }
+    else if (m.type === 'note') { logLine('note', m.text); if (m.text.startsWith("(couldn't start")) ringStop(); }
+  };
+  ws.onclose = () => { if ($('call').classList.contains('on')) stop(); };
+  $('call').textContent = 'Hang up'; $('call').classList.add('on'); callUi();
+  muted = soundOff = false; liveUi();
+}
+function liveUi() {            // the call's own buttons (chat.html liveUi: 📞 mute, 🔊 call sound)
+  const on = $('call').classList.contains('on');
+  $('mute').disabled = $('sound').disabled = !on;
+  $('mute').textContent = muted ? '🎙 Unmute' : '🎙 Mute'; $('mute').classList.toggle('on', on && muted);
+  $('sound').textContent = soundOff ? '🔇 Sound off' : '🔊 Sound on'; $('sound').classList.toggle('on', on && soundOff);
+  if (speakerEl) speakerEl.muted = soundOff;
+}
+
+function stop() {
+  ringStop();
+  if (ws) { const w = ws; ws = null; try { w.close(); } catch (_) {} }
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  if (inCtx) inCtx.close(); if (outCtx) outCtx.close();
+  pcs.forEach((p) => p.close()); pcs = [];
+  if (speakerEl) { speakerEl.srcObject = null; speakerEl = null; }
+  outCtx = inCtx = stream = player = null; minTurn = 0; lines = {};
+  clearTimeout(hold.timer); hold.gen++;
+  hold = { gain: null, bufs: [], src: [], gen: hold.gen, wanted: false, fresh: false, voiceOn: false, hearOn: false,
+           hearOffAt: 0, timer: null };
+  clearInterval(learnTimer); learnTimer = null; learnWant = 0; $('learnbox').hidden = true; $('learn').disabled = !(S && S.voice_model);
+  $('state').textContent = 'idle'; $('text').disabled = $('send').disabled = $('hush').disabled = true;
+  $('call').textContent = '📞 Start'; $('call').classList.remove('on'); callUi();
+  muted = soundOff = false; liveUi();
+}
+
+function say() {
+  const t = $('text').value.trim();
+  if (!t || !ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: 'say', text: t })); $('text').value = '';
+}
+$('send').onclick = say;
+$('hush').onclick = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'hush' })); };
+
+// -- Settings ---------------------------------------------------------------------------------------------------
+const onCall = () => $('call').classList.contains('on');
+const status = (t) => { $('s_status').textContent = t; };
+async function api(path, opt) {
+  const r = await fetch(`${path}?t=${encodeURIComponent(token)}`, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'It did not work (' + r.status + ').');
+  return j;
+}
+function callUi() {            // a sample or a mic test would play into / fight with the call
+  $('s_sample').disabled = $('s_mic').disabled = onCall();
+  if (onCall()) micStop();
+}
+// the voice list as the dashboard's dropdown names them (chat.html VOICE_GROUP)
+const GROUP = { af: 'US ♀', am: 'US ♂', bf: 'UK ♀', bm: 'UK ♂', jf: 'JP ♀', jm: 'JP ♂', mx: 'Alpha+Isabella', oz: 'Oz', in: 'India ♂' };
+const label = (v) => `${v.slice(3)} · ${GROUP[v.slice(0, 2)] || ''}`;
+function mixUi() {
+  const a = $('s_voice').value, b = $('s_voice_b').value, m = +$('s_mix').value, p = S && S.presets[a];
+  $('s_voice_b_row').hidden = !!p;
+  $('s_mix_row').hidden = !b || !!p;
+  $('s_mix_txt').textContent = `${m}% ${label(a)} · ${100 - m}% ${label(b || a)}`;
+  $('s_preset_txt').textContent = !p ? 'Pick a second voice to blend the two. A sample plays when you change one (not during a call).'
+    : typeof p === 'string' ? 'Indian English: a Hindi voice with an accent rewrite, a little faster, and it calls you "sir".'
+    : 'A named blend: ' + p.map(([n, w]) => `${Math.round(w * 100)}% ${label(n)}`).join(' + ') + '.';
+}
+function fill(s) {
+  const opts = s.voices.map((v) => `<option value="${v}">${label(v)}</option>`).join('');
+  $('s_voice').innerHTML = opts + '<optgroup label="Named voices">' +
+    Object.keys(s.presets).map((v) => `<option value="${v}">${label(v)}</option>`).join('') + '</optgroup>';
+  $('s_voice_b').innerHTML = '<option value="">none (just Voice A)</option>' + opts;
+  $('s_provider').value = s.provider; $('s_url').value = s.base_url; $('s_url_row').hidden = s.provider !== 'other';
+  $('s_key').value = ''; $('s_key_rm').hidden = !s.has_key;
+  $('s_key').placeholder = s.has_key ? 'A key is saved. Paste a new one to replace it.' : 'Paste your API key';
+  $('s_name').value = s.name; $('s_listening').value = s.listening;
+  $('s_voice').value = s.voice; $('s_voice_b').value = s.voice_b; $('s_mix').value = s.voice_b ? s.mix : 70;
+  $('s_words').value = s.words; $('s_vcheck').checked = s.voice_check; $('s_hold').checked = s.hold_music;
+  printUi(); mixUi(); callUi();
+}
+function printUi() {           // Learn my voice: can it be pressed, and is a voiceprint there
+  $('learn').disabled = !S.voice_model || !!learnTimer || learnWant > 1;
+  $('s_print').textContent = !S.voice_model ? 'The voice check is not installed on this Mac yet.'
+    : S.voiceprint ? 'Your voice is learned. Press to learn it again.' : 'Not learned yet, so every voice is answered.';
+}
+async function learnOver() {   // only the voiceprint line is refreshed: what's typed in Settings and not saved stays
+  try { const s = await api('/settings'); if (S) { S.voiceprint = s.voiceprint; printUi(); } } catch (_) {}
+}
+async function loadSettings() {
+  try { S = await api('/settings'); fill(S); } catch (e) { status(String(e.message || e)); }
+}
+function formValues() {
+  const v = { provider: $('s_provider').value, base_url: $('s_url').value.trim(), name: $('s_name').value,
+              listening: $('s_listening').value, voice: $('s_voice').value, voice_b: $('s_voice_b').value,
+              mix: $('s_voice_b').value ? +$('s_mix').value : 100, words: $('s_words').value,
+              voice_check: $('s_vcheck').checked, hold_music: $('s_hold').checked };
+  if ($('s_key').value.trim()) v.api_key = $('s_key').value.trim();
+  return v;
+}
+async function save(body) {
+  try {
+    S = await api('/settings', { method: 'POST', body: JSON.stringify(body) }); fill(S);
+    status(onCall() ? 'Saved. It applies from the next call.' : 'Saved.');
+  } catch (e) { status(String(e.message || e)); }
+}
+let sampleEl = null;
+async function sample() {      // the sample line in the voice (or blend) picked right now, saved or not
+  if (onCall()) return;
+  status('Making the sample… (the first one takes a little while)');
+  try {
+    const f = formValues();                         // (only the voice goes: never the key box)
+    const r = await fetch(`/sample?t=${encodeURIComponent(token)}`, { method: 'POST',
+      body: JSON.stringify({ voice: f.voice, voice_b: f.voice_b, mix: f.mix }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No sample (' + r.status + ').');
+    if (sampleEl) sampleEl.pause();
+    sampleEl = new Audio(URL.createObjectURL(await r.blob())); await sampleEl.play(); status('');
+  } catch (e) { status(String(e.message || e)); }
+}
+// The mic test: which microphone the browser uses, and a level bar for ten seconds.
+let micTest = null;
+function micStop() {
+  if (!micTest) return;
+  cancelAnimationFrame(micTest.raf); clearTimeout(micTest.end);
+  micTest.stream.getTracks().forEach((t) => t.stop()); micTest.ctx.close(); micTest = null;
+  $('meter').firstElementChild.style.width = '0'; $('s_mic').textContent = 'Test microphone';
+}
+async function micStart() {
+  if (micTest) return micStop();
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+    const ctx = new AudioContext(), an = ctx.createAnalyser(), buf = new Float32Array(1024);
+    ctx.createMediaStreamSource(st).connect(an);
+    micTest = { stream: st, ctx, raf: 0, end: setTimeout(micStop, 10000) };
+    $('s_mic').textContent = 'Stop test';
+    $('s_mic_txt').textContent = 'Using: ' + (st.getAudioTracks()[0].label || 'the default microphone') + '. Say something: the bar should move.';
+    const draw = () => {
+      if (!micTest) return;
+      an.getFloatTimeDomainData(buf);
+      const rms = Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length);
+      $('meter').firstElementChild.style.width = Math.min(100, Math.round(rms * 500)) + '%';
+      micTest.raf = requestAnimationFrame(draw);
+    };
+    draw();
+  } catch (e) { $('s_mic_txt').textContent = 'No microphone: ' + (e.message || e) + '. Allow it for this page in the browser.'; }
+}
+function askLearn() { if (ws && ws.readyState === 1 && !learnTimer) ws.send(JSON.stringify({ type: 'learn', on: true })); }
+
+$('mute').onclick = () => { muted = !muted; liveUi(); };
+$('sound').onclick = () => { soundOff = !soundOff; liveUi(); };
+$('gear').onclick = async () => {              // (filled before it shows, so nothing typed is overwritten)
+  if (!$('settings').hidden) { $('settings').hidden = true; return; }
+  await loadSettings(); $('settings').hidden = false;
+};
+$('s_provider').onchange = () => { $('s_url_row').hidden = $('s_provider').value !== 'other'; };
+$('s_save').onclick = () => save(formValues());
+$('s_key_rm').onclick = () => save({ clear_key: true });
+$('s_sample').onclick = sample;
+$('s_voice').onchange = $('s_voice_b').onchange = () => { mixUi(); sample(); };
+$('s_mix').oninput = mixUi; $('s_mix').onchange = sample;
+$('s_mic').onclick = micStart;
+// Learn my voice needs the call's microphone: pressed with no call on, it starts the call first.
+$('learn').onclick = () => {
+  if (ws && ws.readyState === 1) { learnWant = 1; return askLearn(); }
+  learnWant = 5; $('learn').disabled = true;
+  start().catch((e) => { logLine('note', 'Could not start: ' + e); stop(); });
+};
+loadSettings();
+$('text').addEventListener('keydown', (e) => { if (e.key === 'Enter') say(); });
+$('call').onclick = () => $('call').classList.contains('on') ? stop() : start().catch((e) => {
+  logLine('note', 'Could not start: ' + e); stop(); });
+</script>
+</body>
+</html>

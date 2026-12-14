@@ -27,7 +27,7 @@ from .quickvoice import QuickVoice, make_brain, words_note
 
 PAGE = pathlib.Path(__file__).parent / "web" / "page.html"
 HOLD = pathlib.Path(__file__).parent / "web" / "hold"      # the hold music: 24 kHz mono, 64 s each (page.html)
-VERSION = "0.0.1"
+VERSION = "0.1.0"
 ADD_WAIT_S = 1.2                   # quiet after the user's last words before they go to Claude (core.py ADD_WAIT_S)
 LOG_DIR = cfg.HOME
 RUN = LOG_DIR / "run"              # one note per open call, named after the Claude Code process: hook.py finds it

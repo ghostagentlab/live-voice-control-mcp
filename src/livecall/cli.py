@@ -94,7 +94,7 @@ def checks():
                 "Install Claude Code and make sure `claude` works in this terminal."))
     for cmd in ("livecall", "livecall-hook"):
         out.append((bool(shutil.which(cmd)), f"`{cmd}` is on your PATH",
-                    "Claude Code starts it by that name. Install with `uv tool install livecall`, then run "
+                    "Claude Code starts it by that name. Install with `uv tool install live-voice-control-mcp`, then run "
                     "`uv tool update-shell` and open a new terminal."))
     out.append((plugin_installed(), "The livecall plugin is in Claude Code", "Run `livecall setup`."))
     allowed = reply_allowed()

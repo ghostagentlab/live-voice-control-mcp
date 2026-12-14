@@ -1,5 +1,7 @@
 # livecall
 
+<!-- mcp-name: io.github.ghostagentlab/live-voice-control-mcp -->
+
 **Talk to Claude Code out loud.** A live voice call into the Claude Code chat you already have open: you talk, it
 answers in a natural voice, and you can talk over it, like a phone call. Everything that hears and speaks runs on
 your Mac.
@@ -47,7 +49,7 @@ command, waiting for your OK, or done.
 ## Install
 
 ```sh
-uv tool install git+https://github.com/ghostagentlab/live-voice-control-mcp
+uv tool install live-voice-control-mcp
 livecall setup
 ```
 

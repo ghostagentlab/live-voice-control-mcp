@@ -1,9 +1,13 @@
 [project]
-name = "livecall"
-version = "0.0.1"
+name = "live-voice-control-mcp"
+version = "0.1.0"
 description = "Talk to Claude Code out loud: a live voice call into your Claude Code chat (Claude Code channel)."
+readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
+authors = [{ name = "ghostagentlab" }]
+keywords = ["claude-code", "mcp", "voice", "speech", "mlx", "apple-silicon"]
+classifiers = ["Operating System :: MacOS", "Programming Language :: Python :: 3"]
 dependencies = [
     "aiohttp>=3.10",
     "numpy>=1.26",
@@ -16,6 +20,10 @@ dependencies = [
     "onnxruntime>=1.20",
     "anthropic>=2.18",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ghostagentlab/live-voice-control-mcp"
+Issues = "https://github.com/ghostagentlab/live-voice-control-mcp/issues"
 
 [project.scripts]
 livecall = "livecall.main:main"

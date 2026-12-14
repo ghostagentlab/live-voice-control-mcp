@@ -1,5 +1,11 @@
 {
   "name": "livecall",
   "version": "0.1.0",
-  "description": "Talk to Claude Code out loud: a live voice call into your Claude Code chat."
+  "description": "Talk to Claude Code out loud: a live voice call into your Claude Code chat.",
+  "author": {
+    "name": "ghostagentlab",
+    "url": "https://github.com/ghostagentlab"
+  },
+  "homepage": "https://github.com/ghostagentlab/live-voice-control-mcp",
+  "license": "MIT"
 }
